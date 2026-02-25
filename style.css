@@ -1,0 +1,91 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: gilroy;
+  color: #fff;
+}
+
+html,
+body {
+  height: 100%;
+  width: 100%;
+}
+nav {
+  position: fixed;
+  /* background-color: red; */
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 2vw 10vw;
+  justify-content: space-between;
+}
+
+.nav-part2 {
+  display: flex;
+  flex-direction: row;
+  gap: 2vw;
+}
+.nav-part2 h4 {
+  font-weight: 0.75vw;
+  text-transform: uppercase;
+  font-size: 600;
+}
+
+nav:hover #nav-bottom {
+  height: 100%;
+  bottom: -100%;
+}
+
+#nav-bottom {
+  position: absolute;
+  height: 0%;
+  width: 80%;
+  transition: all ease 0.65s;
+  bottom: -100%;
+  border-bottom: 1px solid #dadada;
+}
+#page1 {
+  height: 100vh;
+  width: 100%;
+  background-color: #111;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+#page h1 {
+  font-size: 8.5vw;
+  text-transform: uppercase;
+  font-weight: 900;
+  line-height: 8.5vw;
+}
+
+#page2 {
+  height: 100vh;
+  width: 100%;
+  background-color: #111;
+}
+#page1 p {
+  text-align: center;
+  font-weight: 400;
+  margin: 3vh;
+}
+#page1-something {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#page1-something h4 {
+  font-weight: 400;
+  font-size: 1vw;
+  text-transform: lowercase;
+  padding: 5px 12px;
+  border: 1px solid white;
+  border-radius: 50px;
+  margin: 2px;
+}
+#page1-something h4:nth-child(3) {
+  border: none;
+  padding: 2px;
+}
