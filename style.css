@@ -73,3 +73,9 @@ main, main section { scroll-margin-top: 5rem; }
   nav { padding: 1rem 1.25rem; flex-wrap: wrap; }
   .nav-part2 { flex-wrap: wrap; gap: .75rem; }
 }
+
+.menu-toggle { border-radius: .5rem; background: #303030; border: 1px solid #fff7; padding: .55rem .75rem; }
+#primary-links[hidden] { display: none; }
+@media (max-width: 40rem) {
+  .nav-part2 { flex-basis: 100%; }
+}
