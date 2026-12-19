@@ -1,0 +1,46 @@
+const { readFileSync } = require('node:fs');
+const { runInNewContext } = require('node:vm');
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+
+const source = readFileSync(new URL('../script.js', require('node:url').pathToFileURL(__filename)), 'utf8');
+
+function setup(matches) {
+  const attrs = new Map();
+  let focused = 0;
+  const target = (props = {}) => ({
+    ...props, listeners: {},
+    addEventListener(name, handle) { this.listeners[name] = handle; },
+  });
+  const menu = target({ setAttribute: (k, v) => attrs.set(k, v), getAttribute: k => attrs.get(k), focus: () => focused++ });
+  const links = target();
+  const query = target({ matches });
+  const document = target({ querySelector: () => menu, getElementById: () => links });
+  runInNewContext(source, { document, matchMedia: () => query });
+  return { menu, links, query, document, expanded: () => attrs.get('aria-expanded'), focused: () => focused };
+}
+
+test('mobile disclosure starts closed and Escape restores focus', () => {
+  const ui = setup(true);
+  assert.equal(ui.links.hidden, true);
+  ui.menu.listeners.click();
+  assert.equal(ui.expanded(), 'true');
+  assert.equal(ui.links.hidden, false);
+  ui.document.listeners.keydown({ key: 'Escape' });
+  assert.equal(ui.links.hidden, true);
+  assert.equal(ui.expanded(), 'false');
+  assert.equal(ui.focused(), 1);
+});
+
+test('desktop keeps navigation visible even after narrowing and widening', () => {
+  const ui = setup(false);
+  assert.equal(ui.menu.hidden, true);
+  assert.equal(ui.links.hidden, false);
+  ui.query.matches = true;
+  ui.query.listeners.change();
+  assert.equal(ui.links.hidden, true);
+  ui.query.matches = false;
+  ui.query.listeners.change();
+  assert.equal(ui.menu.hidden, true);
+  assert.equal(ui.links.hidden, false);
+});
