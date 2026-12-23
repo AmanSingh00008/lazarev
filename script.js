@@ -8,8 +8,12 @@ function setOpen(open) {
 }
 
 function syncLayout() {
+  const active = document.activeElement;
   toggle.hidden = !narrow.matches;
   setOpen(!narrow.matches);
+  // Keep keyboard focus visible when responsive layout hides an active control.
+  if (narrow.matches && links.contains(active)) toggle.focus({ preventScroll: true });
+  else if (!narrow.matches && active === toggle) links.querySelector('a')?.focus({ preventScroll: true });
 }
 
 toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));

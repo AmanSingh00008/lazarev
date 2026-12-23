@@ -13,11 +13,12 @@ function setup(matches) {
     addEventListener(name, handle) { this.listeners[name] = handle; },
   });
   const menu = target({ setAttribute: (k, v) => attrs.set(k, v), getAttribute: k => attrs.get(k), focus: () => focused++ });
-  const links = target();
+  const anchor = target({ focus: () => focused++ });
+  const links = target({ contains: element => element === anchor, querySelector: () => anchor });
   const query = target({ matches });
   const document = target({ querySelector: () => menu, getElementById: () => links });
   runInNewContext(source, { document, matchMedia: () => query });
-  return { menu, links, query, document, expanded: () => attrs.get('aria-expanded'), focused: () => focused };
+  return { menu, links, query, document, anchor, expanded: () => attrs.get('aria-expanded'), focused: () => focused };
 }
 
 test('mobile disclosure starts closed and Escape restores focus', () => {
@@ -43,4 +44,16 @@ test('desktop keeps navigation visible even after narrowing and widening', () =>
   ui.query.listeners.change();
   assert.equal(ui.menu.hidden, true);
   assert.equal(ui.links.hidden, false);
+});
+
+test('resize moves focus off controls that become hidden', () => {
+  const ui = setup(false);
+  ui.document.activeElement = ui.anchor;
+  ui.query.matches = true;
+  ui.query.listeners.change();
+  assert.equal(ui.focused(), 1);
+  ui.document.activeElement = ui.menu;
+  ui.query.matches = false;
+  ui.query.listeners.change();
+  assert.equal(ui.focused(), 2);
 });
