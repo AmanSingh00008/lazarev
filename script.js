@@ -36,3 +36,13 @@ document.addEventListener('click', event => {
 });
 narrow.addEventListener('change', syncLayout);
 syncLayout();
+
+function syncCurrentSection() {
+  const current = window.location.hash || '#page1';
+  for (const anchor of links.querySelectorAll('a[href]')) {
+    if (anchor.getAttribute('href') === current) anchor.setAttribute('aria-current', 'location');
+    else anchor.removeAttribute('aria-current');
+  }
+}
+window.addEventListener('hashchange', syncCurrentSection);
+syncCurrentSection();
