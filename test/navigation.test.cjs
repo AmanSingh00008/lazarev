@@ -16,9 +16,10 @@ function setup(matches) {
   const anchorAttrs = new Map([['href','#page1']]); const anchor = target({ focus: () => focused++, getAttribute:k=>anchorAttrs.get(k),setAttribute:(k,v)=>anchorAttrs.set(k,v),removeAttribute:k=>anchorAttrs.delete(k) });
   const links = target({ contains: element => element === anchor, querySelector: () => anchor, querySelectorAll: () => [anchor] });
   const query = target({ matches });
-  const document = target({ querySelector: () => menu, getElementById: () => links });
+  const section = target({focus:()=>section.focused=true});
+  const document = target({ querySelector: () => menu, getElementById: id => id==='page1'?section:links });
   const window = target({location:{hash:''}}); runInNewContext(source, { document, window, matchMedia: () => query });
-  return { menu, links, query, document, anchor, window, expanded: () => attrs.get('aria-expanded'), focused: () => focused };
+  return { menu, links, query, document, anchor, window, section, expanded: () => attrs.get('aria-expanded'), focused: () => focused };
 }
 
 test('mobile disclosure starts closed and Escape restores focus', () => {
@@ -61,3 +62,5 @@ test('resize moves focus off controls that become hidden', () => {
 test('dismisses mobile menu on outside click without stealing outside focus',()=>{ const ui=setup(true);ui.menu.listeners.click();ui.document.listeners.click({target:ui.menu});assert.equal(ui.expanded(),'true');ui.document.listeners.click({target:{}});assert.equal(ui.expanded(),'false');assert.equal(ui.focused(),0);ui.menu.listeners.click();ui.document.activeElement=ui.anchor;ui.document.listeners.click({target:{}});assert.equal(ui.focused(),1); });
 
 test('identifies the current section for assistive technology on hash changes',()=>{ const ui=setup(false);assert.equal(ui.anchor.getAttribute('aria-current'),'location');ui.window.location.hash='#about';ui.window.listeners.hashchange();assert.equal(ui.anchor.getAttribute('aria-current'),undefined);ui.window.location.hash='#page1';ui.window.listeners.hashchange();assert.equal(ui.anchor.getAttribute('aria-current'),'location'); });
+
+test('selecting mobile navigation transfers focus to the requested content',()=>{const ui=setup(true);ui.menu.listeners.click();ui.links.listeners.click({target:{closest:()=>ui.anchor},ctrlKey:true});assert.equal(ui.expanded(),'true');ui.links.listeners.click({target:{closest:()=>ui.anchor}});assert.equal(ui.expanded(),'false');assert.equal(ui.section.focused,true);assert.equal(ui.focused(),0);});

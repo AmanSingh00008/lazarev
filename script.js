@@ -23,10 +23,15 @@ document.addEventListener('keydown', event => {
   toggle.focus();
 });
 links.addEventListener('click', event => {
-  if (narrow.matches && event.target.closest('a')) {
-    setOpen(false);
-    toggle.focus({ preventScroll: true });
-  }
+  const anchor = event.target.closest('a[href]');
+  if (!narrow.matches || !anchor || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const href = anchor.getAttribute('href');
+  if (!href?.startsWith('#')) return;
+  const target = document.getElementById(href.slice(1));
+  setOpen(false);
+  // Move keyboard focus to the content the visitor selected, not back to the menu.
+  if (target?.focus) target.focus({ preventScroll: true });
+  else toggle.focus({ preventScroll: true });
 });
 document.addEventListener('click', event => {
   if (!narrow.matches || links.hidden || toggle.contains(event.target) || links.contains(event.target)) return;
