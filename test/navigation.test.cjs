@@ -12,7 +12,7 @@ function setup(matches) {
     ...props, listeners: {},
     addEventListener(name, handle) { this.listeners[name] = handle; },
   });
-  const menu = target({ setAttribute: (k, v) => attrs.set(k, v), getAttribute: k => attrs.get(k), focus: () => focused++ });
+  const menu = target({ contains: element => element === menu, setAttribute: (k, v) => attrs.set(k, v), getAttribute: k => attrs.get(k), focus: () => focused++ });
   const anchor = target({ focus: () => focused++ });
   const links = target({ contains: element => element === anchor, querySelector: () => anchor });
   const query = target({ matches });
@@ -57,3 +57,5 @@ test('resize moves focus off controls that become hidden', () => {
   ui.query.listeners.change();
   assert.equal(ui.focused(), 2);
 });
+
+test('dismisses mobile menu on outside click without stealing outside focus',()=>{ const ui=setup(true);ui.menu.listeners.click();ui.document.listeners.click({target:ui.menu});assert.equal(ui.expanded(),'true');ui.document.listeners.click({target:{}});assert.equal(ui.expanded(),'false');assert.equal(ui.focused(),0);ui.menu.listeners.click();ui.document.activeElement=ui.anchor;ui.document.listeners.click({target:{}});assert.equal(ui.focused(),1); });

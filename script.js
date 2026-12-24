@@ -28,5 +28,11 @@ links.addEventListener('click', event => {
     toggle.focus({ preventScroll: true });
   }
 });
+document.addEventListener('click', event => {
+  if (!narrow.matches || links.hidden || toggle.contains(event.target) || links.contains(event.target)) return;
+  const focusedInside = links.contains(document.activeElement);
+  setOpen(false);
+  if (focusedInside) toggle.focus({ preventScroll: true });
+});
 narrow.addEventListener('change', syncLayout);
 syncLayout();
