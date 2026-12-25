@@ -13,7 +13,7 @@ function setup(matches) {
     addEventListener(name, handle) { this.listeners[name] = handle; },
   });
   const menu = target({ contains: element => element === menu, setAttribute: (k, v) => attrs.set(k, v), getAttribute: k => attrs.get(k), focus: () => focused++ });
-  const anchorAttrs = new Map([['href','#page1']]); const anchor = target({ focus: () => focused++, getAttribute:k=>anchorAttrs.get(k),setAttribute:(k,v)=>anchorAttrs.set(k,v),removeAttribute:k=>anchorAttrs.delete(k) });
+  const anchorAttrs = new Map([['href','#page1']]); const anchor = target({ focus: () => focused++, getAttribute:k=>anchorAttrs.get(k),hasAttribute:k=>anchorAttrs.has(k),setAttribute:(k,v)=>anchorAttrs.set(k,v),removeAttribute:k=>anchorAttrs.delete(k) });
   const links = target({ contains: element => element === anchor, querySelector: () => anchor, querySelectorAll: () => [anchor] });
   const query = target({ matches });
   const section = target({focus:()=>section.focused=true});
@@ -67,3 +67,29 @@ test('selecting mobile navigation transfers focus to the requested content',()=>
 
 test('keyboard focus leaving an open mobile disclosure closes it without stealing focus',()=>{const ui=setup(true);ui.menu.listeners.click();ui.document.listeners.focusin({target:ui.anchor});assert.equal(ui.expanded(),'true');ui.document.listeners.focusin({target:{}});assert.equal(ui.expanded(),'false');assert.equal(ui.focused(),0);});
 test('history navigation updates active location and closes an open disclosure safely',()=>{const ui=setup(true);ui.menu.listeners.click();ui.document.activeElement=ui.anchor;ui.window.location.hash='#about';ui.window.listeners.hashchange();assert.equal(ui.expanded(),'false');assert.equal(ui.anchor.getAttribute('aria-current'),undefined);assert.equal(ui.focused(),1);ui.menu.listeners.click();ui.document.activeElement={};ui.window.location.hash='#page1';ui.window.listeners.hashchange();assert.equal(ui.expanded(),'false');assert.equal(ui.anchor.getAttribute('aria-current'),'location');assert.equal(ui.focused(),1);});
+
+test('native link gestures do not close the disclosure or move focus',()=>{
+  const ui=setup(true);ui.menu.listeners.click();
+  for (const fields of [{defaultPrevented:true},{button:1},{shiftKey:true}]) {
+    ui.links.listeners.click({target:{closest:()=>ui.anchor},...fields});
+    assert.equal(ui.expanded(),'true');assert.equal(ui.focused(),0);
+  }
+  for (const [attribute,value] of [['target','_blank'],['download','']]) {
+    ui.anchor.setAttribute(attribute,value);
+    ui.links.listeners.click({target:{closest:()=>ui.anchor}});
+    assert.equal(ui.expanded(),'true');
+    ui.anchor.removeAttribute(attribute);
+  }
+  ui.links.listeners.click({target:{closest:()=>ui.anchor},button:0});
+  assert.equal(ui.expanded(),'false'); assert.equal(ui.section.focused,true);
+});
+test('an encoded in-page link transfers focus to its decoded target safely',()=>{
+  const ui=setup(true);ui.menu.listeners.click();
+  ui.anchor.setAttribute('href','#page%31');
+  ui.links.listeners.click({target:{closest:()=>ui.anchor}});
+  assert.equal(ui.section.focused,true);assert.equal(ui.expanded(),'false');
+  ui.window.location.hash='#page1';ui.window.listeners.hashchange();assert.equal(ui.anchor.getAttribute('aria-current'),'location');
+  ui.menu.listeners.click();ui.anchor.setAttribute('href','#%bad');
+  ui.links.listeners.click({target:{closest:()=>ui.anchor}});
+  assert.equal(ui.expanded(),'true');
+});
