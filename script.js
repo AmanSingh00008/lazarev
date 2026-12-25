@@ -39,6 +39,11 @@ document.addEventListener('click', event => {
   setOpen(false);
   if (focusedInside) toggle.focus({ preventScroll: true });
 });
+// A non-modal disclosure should close when Tab moves focus elsewhere.
+document.addEventListener('focusin', event => {
+  if (!narrow.matches || links.hidden || toggle.contains(event.target) || links.contains(event.target)) return;
+  setOpen(false);
+});
 narrow.addEventListener('change', syncLayout);
 syncLayout();
 
@@ -49,5 +54,11 @@ function syncCurrentSection() {
     else anchor.removeAttribute('aria-current');
   }
 }
-window.addEventListener('hashchange', syncCurrentSection);
+window.addEventListener('hashchange', () => {
+  syncCurrentSection();
+  if (!narrow.matches || links.hidden) return;
+  const focusedInside = links.contains(document.activeElement);
+  setOpen(false);
+  if (focusedInside) toggle.focus({ preventScroll: true });
+});
 syncCurrentSection();

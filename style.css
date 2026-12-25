@@ -79,3 +79,5 @@ main, main section { scroll-margin-top: 5rem; }
 @media (max-width: 40rem) {
   .nav-part2 { flex-basis: 100%; }
 }
+
+.nav-part2 a[aria-current='location'] { color: #8eefaa; font-weight: 700; text-decoration: underline; }
