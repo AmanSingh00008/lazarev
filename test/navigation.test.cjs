@@ -5,7 +5,7 @@ const { test } = require('node:test');
 
 const source = readFileSync(new URL('../script.js', require('node:url').pathToFileURL(__filename)), 'utf8');
 
-function setup(matches) {
+function setup(matches, withObserver = true) {
   const attrs = new Map();
   let focused = 0;
   const target = (props = {}) => ({
@@ -17,9 +17,13 @@ function setup(matches) {
   const links = target({ contains: element => element === anchor, querySelector: () => anchor, querySelectorAll: () => [anchor] });
   const query = target({ matches });
   const section = target({focus:()=>section.focused=true});
-  const document = target({ querySelector: () => menu, getElementById: id => id==='page1'?section:id==='primary-links'?links:null });
-  const window = target({location:{hash:''}}); runInNewContext(source, { document, window, matchMedia: () => query });
-  return { menu, links, query, document, anchor, window, section, expanded: () => attrs.get('aria-expanded'), focused: () => focused };
+  const properties = new Map(); let navHeight = 50.2; let onResize;
+  const nav = { getBoundingClientRect: () => ({ height: navHeight + (query.matches && !links.hidden ? 45 : 0) }) };
+  const document = target({ querySelector: selector => selector === 'nav' ? nav : menu, documentElement: {style:{setProperty:(k,v)=>properties.set(k,v)}}, getElementById: id => id==='page1'?section:id==='primary-links'?links:null });
+  const window = target({location:{hash:''}});
+  const ResizeObserver = withObserver ? class { constructor(callback) { onResize = callback; } observe(element) { assert.equal(element, nav); } } : undefined;
+  runInNewContext(source, { document, window, ResizeObserver, matchMedia: () => query });
+  return { menu, links, query, document, anchor, window, section, expanded: () => attrs.get('aria-expanded'), focused: () => focused, properties, resizeNav: height => { navHeight = height; (onResize || window.listeners.resize)(); } };
 }
 
 test('mobile disclosure starts closed and Escape restores focus', () => {
@@ -107,4 +111,26 @@ test('case insensitive self target still focuses valid mobile destination',()=>{
   const ui=setup(true);ui.menu.listeners.click();
   ui.anchor.setAttribute('target','_SELF');ui.links.listeners.click({target:{closest:()=>ui.anchor}});
   assert.equal(ui.expanded(),'false');assert.equal(ui.section.focused,true);
+});
+
+
+test('uses measured navigation height on mobile before native anchor scroll', () => {
+  const ui = setup(true);
+  assert.equal(ui.properties.get('--nav-height'), '51px');
+  ui.menu.listeners.click();
+  assert.equal(ui.properties.get('--nav-height'), '96px');
+  ui.links.listeners.click({target:{closest:()=>ui.anchor}});
+  assert.equal(ui.properties.get('--nav-height'), '51px');
+  assert.equal(ui.section.focused, true);
+});
+test('tracks navigation size changes without changing focus or layout', () => {
+  for (const withObserver of [true,false]) {
+    const ui = setup(false, withObserver);
+    ui.resizeNav(83.1);
+    assert.equal(ui.properties.get('--nav-height'), '84px');
+    assert.equal(ui.focused(), 0);
+    assert.equal(ui.links.hidden, false);
+    ui.resizeNav(0);
+    assert.equal(ui.properties.get('--nav-height'), '84px');
+  }
 });

@@ -1,10 +1,21 @@
 const toggle = document.querySelector('.menu-toggle');
 const links = document.getElementById('primary-links');
 const narrow = matchMedia('(max-width: 40rem)');
+const nav = document.querySelector('nav');
+
+function syncAnchorOffset() {
+  // Navigation can wrap at larger text sizes; preserve space above anchor targets.
+  const height = nav.getBoundingClientRect().height;
+  if (Number.isFinite(height) && height > 0) {
+    document.documentElement.style.setProperty('--nav-height', `${Math.ceil(height)}px`);
+  }
+}
 
 function setOpen(open) {
   toggle.setAttribute('aria-expanded', String(open));
   links.hidden = narrow.matches && !open;
+  // Measure before the native anchor jump, not just on the next resize callback.
+  syncAnchorOffset();
 }
 
 function syncLayout() {
@@ -52,6 +63,11 @@ document.addEventListener('focusin', event => {
 });
 narrow.addEventListener('change', syncLayout);
 syncLayout();
+if (typeof ResizeObserver === 'function') {
+  new ResizeObserver(syncAnchorOffset).observe(nav);
+} else {
+  window.addEventListener('resize', syncAnchorOffset);
+}
 
 function syncCurrentSection() {
   let current = window.location.hash || '#page1';
