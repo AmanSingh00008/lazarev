@@ -17,7 +17,7 @@ function setup(matches) {
   const links = target({ contains: element => element === anchor, querySelector: () => anchor, querySelectorAll: () => [anchor] });
   const query = target({ matches });
   const section = target({focus:()=>section.focused=true});
-  const document = target({ querySelector: () => menu, getElementById: id => id==='page1'?section:links });
+  const document = target({ querySelector: () => menu, getElementById: id => id==='page1'?section:id==='primary-links'?links:null });
   const window = target({location:{hash:''}}); runInNewContext(source, { document, window, matchMedia: () => query });
   return { menu, links, query, document, anchor, window, section, expanded: () => attrs.get('aria-expanded'), focused: () => focused };
 }
@@ -92,4 +92,19 @@ test('an encoded in-page link transfers focus to its decoded target safely',()=>
   ui.menu.listeners.click();ui.anchor.setAttribute('href','#%bad');
   ui.links.listeners.click({target:{closest:()=>ui.anchor}});
   assert.equal(ui.expanded(),'true');
+});
+
+test('missing or malformed destinations neither close nor indicate a selected section',()=>{
+  const ui=setup(true);ui.menu.listeners.click();
+  ui.anchor.setAttribute('href','#gone');ui.links.listeners.click({target:{closest:()=>ui.anchor}});
+  assert.equal(ui.expanded(),'true');assert.equal(ui.focused(),0);
+  ui.window.location.hash='#gone';ui.window.listeners.hashchange();
+  assert.equal(ui.anchor.getAttribute('aria-current'),undefined);
+  ui.anchor.setAttribute('href','#%ZZ');ui.window.location.hash='#%ZZ';ui.window.listeners.hashchange();
+  assert.equal(ui.anchor.getAttribute('aria-current'),undefined);
+});
+test('case insensitive self target still focuses valid mobile destination',()=>{
+  const ui=setup(true);ui.menu.listeners.click();
+  ui.anchor.setAttribute('target','_SELF');ui.links.listeners.click({target:{closest:()=>ui.anchor}});
+  assert.equal(ui.expanded(),'false');assert.equal(ui.section.focused,true);
 });

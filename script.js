@@ -28,14 +28,16 @@ links.addEventListener('click', event => {
   const anchor = event.target.closest?.('a[href]');
   if (!narrow.matches || !anchor || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const href = anchor.getAttribute('href');
-  if (!href?.startsWith('#') || href.length < 2 || anchor.hasAttribute('download') || (anchor.getAttribute('target') && anchor.getAttribute('target') !== '_self')) return;
+  const browsingTarget = anchor.getAttribute('target');
+  if (!href?.startsWith('#') || href.length < 2 || anchor.hasAttribute('download') || (browsingTarget && browsingTarget.toLowerCase() !== '_self')) return;
   let id;
   try { id = decodeURIComponent(href.slice(1)); } catch { return; }
   const target = document.getElementById(id);
+  // Do not collapse the menu for an anchor that does not actually resolve.
+  if (!target?.focus) return;
   setOpen(false);
   // Move keyboard focus to the content the visitor selected, not back to the menu.
-  if (target?.focus) target.focus({ preventScroll: true });
-  else toggle.focus({ preventScroll: true });
+  target.focus({ preventScroll: true });
 });
 document.addEventListener('click', event => {
   if (!narrow.matches || links.hidden || toggle.contains(event.target) || links.contains(event.target)) return;
@@ -53,11 +55,11 @@ syncLayout();
 
 function syncCurrentSection() {
   let current = window.location.hash || '#page1';
-  try { current = decodeURIComponent(current); } catch { /* keep malformed fragments unmatched */ }
+  try { current = decodeURIComponent(current); } catch { current = null; }
   for (const anchor of links.querySelectorAll('a[href]')) {
     let href = anchor.getAttribute('href');
-    try { href = decodeURIComponent(href); } catch { /* keep malformed fragments unmatched */ }
-    if (href === current) anchor.setAttribute('aria-current', 'location');
+    try { href = decodeURIComponent(href); } catch { href = null; }
+    if (href !== null && current !== null && href === current && href.startsWith('#') && document.getElementById(href.slice(1))) anchor.setAttribute('aria-current', 'location');
     else anchor.removeAttribute('aria-current');
   }
 }
