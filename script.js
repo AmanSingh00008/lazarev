@@ -29,7 +29,19 @@ function syncLayout() {
 
 toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !narrow.matches || links.hidden) return;
+  if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !narrow.matches) return;
+  // Optional disclosure shortcuts augment ordinary Tab navigation.
+  if (event.target === toggle && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+    const items = Array.from(links.querySelectorAll('a[href]'));
+    const item = event.key === 'ArrowDown' ? items[0] : items.at(-1);
+    if (!item) return;
+    event.preventDefault();
+    setOpen(true);
+    item.focus();
+    return;
+  }
+  if (event.key !== 'Escape' || links.hidden) return;
+  event.preventDefault();
   setOpen(false);
   toggle.focus();
 });

@@ -5,7 +5,7 @@ const { test } = require('node:test');
 
 const source = readFileSync(new URL('../script.js', require('node:url').pathToFileURL(__filename)), 'utf8');
 
-function setup(matches, withObserver = true) {
+function setup(matches, withObserver = true, multiple = false) {
   const attrs = new Map();
   let focused = 0;
   const target = (props = {}) => ({
@@ -14,7 +14,10 @@ function setup(matches, withObserver = true) {
   });
   const menu = target({ contains: element => element === menu, setAttribute: (k, v) => attrs.set(k, v), getAttribute: k => attrs.get(k), focus: () => focused++ });
   const anchorAttrs = new Map([['href','#page1']]); const anchor = target({ focus: () => focused++, getAttribute:k=>anchorAttrs.get(k),hasAttribute:k=>anchorAttrs.has(k),setAttribute:(k,v)=>anchorAttrs.set(k,v),removeAttribute:k=>anchorAttrs.delete(k) });
-  const links = target({ contains: element => element === anchor, querySelector: () => anchor, querySelectorAll: () => [anchor] });
+  anchor.focus = () => {focused++; anchor.focusCount=(anchor.focusCount||0)+1;};
+  const lastAttrs = new Map([['href','#about']]);
+  const last = target({focus:()=>{focused++;last.focusCount=(last.focusCount||0)+1;},getAttribute:k=>lastAttrs.get(k),setAttribute:(k,v)=>lastAttrs.set(k,v),removeAttribute:k=>lastAttrs.delete(k)});
+  const links = target({ contains: element => element === anchor || (multiple && element === last), querySelector: () => anchor, querySelectorAll: () => multiple ? [anchor,last] : [anchor] });
   const query = target({ matches });
   const section = target({focus:()=>section.focused=true});
   const properties = new Map(); let navHeight = 50.2; let onResize;
@@ -23,7 +26,7 @@ function setup(matches, withObserver = true) {
   const window = target({location:{hash:''}});
   const ResizeObserver = withObserver ? class { constructor(callback) { onResize = callback; } observe(element) { assert.equal(element, nav); } } : undefined;
   runInNewContext(source, { document, window, ResizeObserver, matchMedia: () => query });
-  return { menu, links, query, document, anchor, window, section, expanded: () => attrs.get('aria-expanded'), focused: () => focused, properties, resizeNav: height => { navHeight = height; (onResize || window.listeners.resize)(); } };
+  return { menu, links, query, document, anchor, last, window, section, expanded: () => attrs.get('aria-expanded'), focused: () => focused, properties, resizeNav: height => { navHeight = height; (onResize || window.listeners.resize)(); } };
 }
 
 test('mobile disclosure starts closed and Escape restores focus', () => {
@@ -32,7 +35,7 @@ test('mobile disclosure starts closed and Escape restores focus', () => {
   ui.menu.listeners.click();
   assert.equal(ui.expanded(), 'true');
   assert.equal(ui.links.hidden, false);
-  ui.document.listeners.keydown({ key: 'Escape' });
+  ui.document.listeners.keydown({ key: 'Escape', preventDefault() {} });
   assert.equal(ui.links.hidden, true);
   assert.equal(ui.expanded(), 'false');
   assert.equal(ui.focused(), 1);
@@ -153,4 +156,28 @@ test('outside modified and already-handled clicks leave disclosure and focus alo
     assert.equal(ui.expanded(),'true');
     assert.equal(ui.focused(),0);
   }
+});
+
+test('ArrowDown and ArrowUp open a mobile disclosure and focus its links',()=>{
+  const ui=setup(true,true,true);
+  for (const key of ['ArrowDown','ArrowUp']) {
+    let prevented=false;
+    ui.document.listeners.keydown({key,target:ui.menu,preventDefault(){prevented=true;}});
+    assert.equal(prevented,true);
+    assert.equal(ui.expanded(),'true');
+    ui.menu.listeners.click();
+  }
+  assert.equal(ui.focused(),2);
+  assert.equal(ui.anchor.focusCount,1);
+  assert.equal(ui.last.focusCount,1);
+});
+test('already handled or modified keyboard gestures are left alone',()=>{
+  const ui=setup(true);ui.menu.listeners.click();
+  for(const fields of [{defaultPrevented:true},{altKey:true},{isComposing:true}]) {
+    ui.document.listeners.keydown({key:'Escape',target:ui.anchor,preventDefault(){throw Error('unexpected preventDefault');},...fields});
+    assert.equal(ui.expanded(),'true');
+  }
+  ui.query.matches=false;ui.query.listeners.change();
+  ui.document.listeners.keydown({key:'ArrowDown',target:ui.menu,preventDefault(){throw Error('unexpected preventDefault');}});
+  assert.equal(ui.links.hidden,false);
 });
