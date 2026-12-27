@@ -33,28 +33,42 @@ document.addEventListener('keydown', event => {
   setOpen(false);
   toggle.focus();
 });
-links.addEventListener('click', event => {
-  // Respect other handlers and native non-primary/modified link activation.
-  if (event.defaultPrevented || (event.button != null && event.button !== 0)) return;
+function hasNativeGesture(event) {
+  return event.defaultPrevented || (event.button != null && event.button !== 0) ||
+    event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+}
+
+function getAnchorTarget(event) {
+  if (hasNativeGesture(event)) return null;
   const anchor = event.target.closest?.('a[href]');
-  if (!narrow.matches || !anchor || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (!anchor) return null;
   const href = anchor.getAttribute('href');
   const browsingTarget = anchor.getAttribute('target');
-  if (!href?.startsWith('#') || href.length < 2 || anchor.hasAttribute('download') || (browsingTarget && browsingTarget.toLowerCase() !== '_self')) return;
+  if (!href?.startsWith('#') || href.length < 2 || anchor.hasAttribute('download') || (browsingTarget && browsingTarget.toLowerCase() !== '_self')) return null;
   let id;
-  try { id = decodeURIComponent(href.slice(1)); } catch { return; }
+  try { id = decodeURIComponent(href.slice(1)); } catch { return null; }
   const target = document.getElementById(id);
+  return target?.focus ? target : null;
+}
+
+links.addEventListener('click', event => {
+  if (!narrow.matches) return;
+  const target = getAnchorTarget(event);
   // Do not collapse the menu for an anchor that does not actually resolve.
-  if (!target?.focus) return;
+  if (!target) return;
   setOpen(false);
   // Move keyboard focus to the content the visitor selected, not back to the menu.
   target.focus({ preventScroll: true });
 });
 document.addEventListener('click', event => {
-  if (!narrow.matches || links.hidden || toggle.contains(event.target) || links.contains(event.target)) return;
+  if (!narrow.matches || links.hidden || toggle.contains(event.target) || links.contains(event.target) || hasNativeGesture(event)) return;
+  const target = getAnchorTarget(event);
   const focusedInside = links.contains(document.activeElement);
   setOpen(false);
-  if (focusedInside) toggle.focus({ preventScroll: true });
+  // The brand and skip link also navigate in-page. Preserve that destination's
+  // focus instead of restoring focus to the disclosure that just closed.
+  if (target) target.focus({ preventScroll: true });
+  else if (focusedInside) toggle.focus({ preventScroll: true });
 });
 // A non-modal disclosure should close when Tab moves focus elsewhere.
 document.addEventListener('focusin', event => {

@@ -134,3 +134,23 @@ test('tracks navigation size changes without changing focus or layout', () => {
     assert.equal(ui.properties.get('--nav-height'), '84px');
   }
 });
+
+
+test('outside same-page brand or skip navigation closes the disclosure and focuses its target', () => {
+  const ui = setup(true);
+  const brand = {closest:()=>({getAttribute:key=>key==='href'?'#page1':null,hasAttribute:()=>false})};
+  ui.menu.listeners.click();
+  ui.document.activeElement = ui.anchor;
+  ui.document.listeners.click({target:brand});
+  assert.equal(ui.expanded(),'false'); assert.equal(ui.section.focused,true);
+  assert.equal(ui.focused(),0);
+});
+test('outside modified and already-handled clicks leave disclosure and focus alone', () => {
+  const ui = setup(true);
+  ui.menu.listeners.click();
+  for(const fields of [{ctrlKey:true},{button:1},{defaultPrevented:true}]) {
+    ui.document.listeners.click({target:{},...fields});
+    assert.equal(ui.expanded(),'true');
+    assert.equal(ui.focused(),0);
+  }
+});
