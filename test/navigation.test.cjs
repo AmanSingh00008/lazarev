@@ -181,3 +181,24 @@ test('already handled or modified keyboard gestures are left alone',()=>{
   ui.document.listeners.keydown({key:'ArrowDown',target:ui.menu,preventDefault(){throw Error('unexpected preventDefault');}});
   assert.equal(ui.links.hidden,false);
 });
+
+
+test('open mobile links support optional arrow and boundary navigation while leaving Tab alone', () => {
+ const ui=setup(true,true,true);
+ ui.menu.listeners.click();
+ const press=(key,target,options={})=>{let prevented=false;ui.document.listeners.keydown({key,target,preventDefault(){prevented=true;},...options});return prevented;};
+ assert.equal(press('ArrowDown',ui.anchor),true);
+ assert.equal(ui.last.focusCount,1);
+ assert.equal(press('ArrowDown',ui.last),true);
+ assert.equal(ui.anchor.focusCount,1);
+ assert.equal(press('End',ui.anchor),true);
+ assert.equal(ui.last.focusCount,2);
+ assert.equal(press('Home',ui.last),true);
+ assert.equal(ui.anchor.focusCount,2);
+ assert.equal(press('ArrowUp',ui.anchor),true);
+ assert.equal(ui.last.focusCount,3);
+ assert.equal(press('Tab',ui.last),false);
+ assert.equal(press('ArrowDown',ui.anchor,{defaultPrevented:true}),false);
+ assert.equal(press('ArrowDown',ui.anchor,{metaKey:true}),false);
+ assert.equal(ui.expanded(),'true');
+});

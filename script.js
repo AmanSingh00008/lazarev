@@ -40,6 +40,17 @@ document.addEventListener('keydown', event => {
     item.focus();
     return;
   }
+  if (!links.hidden && links.contains(event.target) &&
+      ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+    const items = Array.from(links.querySelectorAll('a[href]'));
+    const index = items.indexOf(event.target);
+    if (index < 0) return;
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 :
+      (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    event.preventDefault();
+    items[next].focus();
+    return;
+  }
   if (event.key !== 'Escape' || links.hidden) return;
   event.preventDefault();
   setOpen(false);
