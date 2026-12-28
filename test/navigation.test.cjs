@@ -202,3 +202,21 @@ test('open mobile links support optional arrow and boundary navigation while lea
  assert.equal(press('ArrowDown',ui.anchor,{metaKey:true}),false);
  assert.equal(ui.expanded(),'true');
 });
+
+test('wide-screen navigation moves focus to the selected section without cancelling its native jump',()=>{
+  const ui=setup(false);
+  ui.links.listeners.click({target:{closest:()=>ui.anchor},preventDefault(){throw Error('native jump must remain enabled');}});
+  assert.equal(ui.section.focused,true);
+  assert.equal(ui.links.hidden,false);
+});
+test('brand and skip navigation move focus even when disclosure is closed',()=>{
+  for(const narrow of [false,true]) {
+    const ui=setup(narrow);
+    const brand={closest:()=>ui.anchor};
+    ui.document.listeners.click({target:brand,ctrlKey:true});
+    assert.equal(ui.section.focused,undefined);
+    ui.document.listeners.click({target:brand,preventDefault(){throw Error('native jump must remain enabled');}});
+    assert.equal(ui.section.focused,true);
+    assert.equal(ui.links.hidden,narrow);
+  }
+});

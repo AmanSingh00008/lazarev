@@ -75,21 +75,21 @@ function getAnchorTarget(event) {
 }
 
 links.addEventListener('click', event => {
-  if (!narrow.matches) return;
   const target = getAnchorTarget(event);
   // Do not collapse the menu for an anchor that does not actually resolve.
   if (!target) return;
-  setOpen(false);
-  // Move keyboard focus to the content the visitor selected, not back to the menu.
+  if (narrow.matches) setOpen(false);
+  // Move keyboard focus to selected content at either viewport size.
   target.focus({ preventScroll: true });
 });
 document.addEventListener('click', event => {
-  if (!narrow.matches || links.hidden || toggle.contains(event.target) || links.contains(event.target) || hasNativeGesture(event)) return;
+  if (toggle.contains(event.target) || links.contains(event.target) || hasNativeGesture(event)) return;
   const target = getAnchorTarget(event);
-  const focusedInside = links.contains(document.activeElement);
-  setOpen(false);
-  // The brand and skip link also navigate in-page. Preserve that destination's
-  // focus instead of restoring focus to the disclosure that just closed.
+  const closing = narrow.matches && !links.hidden;
+  const focusedInside = closing && links.contains(document.activeElement);
+  if (closing) setOpen(false);
+  // The brand and skip link also navigate in-page, including when the
+  // disclosure is already closed or navigation is on a wide screen.
   if (target) target.focus({ preventScroll: true });
   else if (focusedInside) toggle.focus({ preventScroll: true });
 });
