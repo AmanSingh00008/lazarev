@@ -220,3 +220,22 @@ test('brand and skip navigation move focus even when disclosure is closed',()=>{
     assert.equal(ui.links.hidden,narrow);
   }
 });
+
+test('explicitly closing a disclosure restores focus if a hidden link still owns it', () => {
+  const ui = setup(true);
+  ui.menu.listeners.click();
+  ui.document.activeElement = ui.anchor;
+  ui.menu.listeners.click();
+  assert.equal(ui.expanded(), 'false');
+  assert.equal(ui.links.hidden, true);
+  assert.equal(ui.focused(), 1);
+});
+
+test('explicitly closing a disclosure does not steal focus already on its toggle', () => {
+  const ui = setup(true);
+  ui.menu.listeners.click();
+  ui.document.activeElement = ui.menu;
+  ui.menu.listeners.click();
+  assert.equal(ui.expanded(), 'false');
+  assert.equal(ui.focused(), 0);
+});

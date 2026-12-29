@@ -27,7 +27,14 @@ function syncLayout() {
   else if (!narrow.matches && active === toggle) links.querySelector('a')?.focus({ preventScroll: true });
 }
 
-toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+toggle.addEventListener('click', () => {
+  const opening = toggle.getAttribute('aria-expanded') !== 'true';
+  // Pointer activation may not focus the button (for example, on Safari).
+  // If a link still owns focus, do not leave it in the newly hidden disclosure.
+  const restoreFocus = !opening && narrow.matches && links.contains(document.activeElement);
+  setOpen(opening);
+  if (restoreFocus) toggle.focus({ preventScroll: true });
+});
 document.addEventListener('keydown', event => {
   if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !narrow.matches) return;
   // Optional disclosure shortcuts augment ordinary Tab navigation.
