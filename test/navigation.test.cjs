@@ -35,7 +35,7 @@ test('mobile disclosure starts closed and Escape restores focus', () => {
   ui.menu.listeners.click();
   assert.equal(ui.expanded(), 'true');
   assert.equal(ui.links.hidden, false);
-  ui.document.listeners.keydown({ key: 'Escape', preventDefault() {} });
+  ui.document.listeners.keydown({ key: 'Escape', target: ui.anchor, preventDefault() {} });
   assert.equal(ui.links.hidden, true);
   assert.equal(ui.expanded(), 'false');
   assert.equal(ui.focused(), 1);
@@ -238,4 +238,27 @@ test('explicitly closing a disclosure does not steal focus already on its toggle
   ui.menu.listeners.click();
   assert.equal(ui.expanded(), 'false');
   assert.equal(ui.focused(), 0);
+});
+
+
+test('Escape can close an open disclosure without stealing focus from another control',()=>{
+  const ui=setup(true);
+  ui.document.activeElement={tagName:'INPUT'};
+  ui.menu.listeners.click();
+  let prevented=false;
+  ui.document.listeners.keydown({key:'Escape',target:ui.document.activeElement,preventDefault(){prevented=true;}});
+  assert.equal(ui.links.hidden,true);
+  assert.equal(prevented,false);
+  assert.equal(ui.focused(),0);
+});
+test('Escape within the disclosure restores visible focus and consumes the shortcut',()=>{
+  for(const control of ['anchor','menu']){
+    const ui=setup(true);
+    ui.menu.listeners.click();
+    let prevented=false;
+    ui.document.listeners.keydown({key:'Escape',target:ui[control],preventDefault(){prevented=true;}});
+    assert.equal(prevented,true);
+    assert.equal(ui.links.hidden,true);
+    assert.equal(ui.focused(),1);
+  }
 });

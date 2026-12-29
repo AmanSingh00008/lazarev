@@ -59,9 +59,13 @@ document.addEventListener('keydown', event => {
     return;
   }
   if (event.key !== 'Escape' || links.hidden) return;
-  event.preventDefault();
+  const target = event.target ?? document.activeElement;
+  // Pointer activation can open a disclosure without moving keyboard focus.
+  // Dismiss it, but do not suppress Escape or steal focus from another control.
+  const fromDisclosure = target === toggle || links.contains(target);
+  if (fromDisclosure) event.preventDefault();
   setOpen(false);
-  toggle.focus();
+  if (fromDisclosure) toggle.focus({ preventScroll: true });
 });
 function hasNativeGesture(event) {
   return event.defaultPrevented || (event.button != null && event.button !== 0) ||
