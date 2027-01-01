@@ -61,6 +61,17 @@ main, main section { scroll-margin-top: calc(var(--nav-height, 4rem) + 1rem); }
   padding: 4rem max(1.25rem, 10vw);
 }
 #about p { max-width: 44ch; margin-top: 1rem; }
+.back-to-overview {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin-top: 1.5rem;
+  padding-block: .5rem;
+  color: #8eefaa;
+  text-underline-offset: .2em;
+}
+.back-to-overview span { color: inherit; }
+.back-to-overview:hover { text-decoration-thickness: .16em; }
 #page1 p {
   text-align: center;
   font-weight: 400;

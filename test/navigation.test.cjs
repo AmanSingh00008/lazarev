@@ -262,3 +262,20 @@ test('Escape within the disclosure restores visible focus and consumes the short
     assert.equal(ui.focused(),1);
   }
 });
+
+test('back-to-overview link has a native destination and restores keyboard focus after activation', () => {
+  const html = readFileSync(new URL('../index.html', require('node:url').pathToFileURL(__filename)), 'utf8');
+  const match = html.match(/<a class="back-to-overview" href="([^"]+)">Back to overview/);
+  assert.ok(match, 'expected a visible native link after the final section');
+  assert.equal(match[1], '#page1');
+  assert.match(html, /<section tabindex="-1" id="page1"/);
+  for (const mobile of [false, true]) {
+    const ui = setup(mobile);
+    const footerLink = { closest: () => ({ getAttribute: key => key === 'href' ? match[1] : null, hasAttribute: () => false }) };
+    ui.document.listeners.click({target: footerLink, ctrlKey: true});
+    assert.equal(ui.section.focused, undefined);
+    ui.document.listeners.click({target: footerLink, preventDefault() { throw Error('native link must still scroll'); } });
+    assert.equal(ui.section.focused, true);
+    assert.equal(ui.links.hidden, mobile);
+  }
+});
